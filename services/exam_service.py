@@ -20,7 +20,7 @@ class ExamService:
         prefix = ExamService.TYPE_MAP.get(test_type)
         if not prefix:
             raise ValueError(f"Unsupported test_type: {test_type!r}")
-        return BASE_DIR / "questions" / f"{level}_{prefix}_{exam_set}.json"
+        return BASE_DIR / "questions" / level / f"{level}_{prefix}_{exam_set}.json"
 
     @staticmethod
     def load(level: str, test_type: str, exam_set, student_name: str):
