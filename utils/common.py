@@ -208,7 +208,7 @@ def generate_exam_pdf(
 
     safe_test_type = test_type.replace("_", "-")
     file_path = os.path.join(
-        output_dir, f"Exam-Result-{hash(student_name)[:5]}-{safe_test_type}.pdf")
+        output_dir, f"Exam-Result-{str(hash(student_name)[:5])}-{safe_test_type}.pdf")
 
     label_style = ParagraphStyle("Label", fontName="ThaiRegular", fontSize=12)
     value_style = ParagraphStyle("Value", fontName="ThaiThin", fontSize=12)
@@ -298,7 +298,7 @@ def generate_question_pdf(question_path: str, student_name: str, output_dir: str
         data = json.load(f)
 
     pdf_file = os.path.join(
-        output_dir, f"Questions_Answer_{hash(student_name)[:5]}.pdf")
+        output_dir, f"Questions_Answer_{str(hash(student_name)[:5])}.pdf")
     c = canvas.Canvas(pdf_file, pagesize=A4)
     width, height = A4
 
