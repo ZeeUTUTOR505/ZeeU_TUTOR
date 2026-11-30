@@ -1,5 +1,5 @@
 import streamlit as st
-from services.exam_service import ExamService
+from services.exam_service import ExamService, ExamUnderDevelopmentError
 from services.email_service import EmailService
 from utils.common import LogSubmission, clean_student_name
 import os
@@ -13,37 +13,158 @@ class ExamPage:
     def __init__(self, state):
         self.state = state
 
-    def render(self):
+    def _inject_theme_css(self):
+        st.markdown(
+            """
+            <style>
+            .exam-setup-hero {
+                background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+                border: 1px solid #bfdbfe;
+                border-left: 6px solid #2563eb;
+                border-radius: 14px;
+                padding: 20px 24px;
+                margin: 12px 0 20px 0;
+                box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            }
+            .exam-setup-badge {
+                display: inline-block;
+                background: #dbeafe;
+                color: #1d4ed8;
+                font-weight: 700;
+                font-size: 0.8rem;
+                padding: 3px 10px;
+                border-radius: 999px;
+                margin-bottom: 8px;
+            }
+            .exam-setup-title {
+                margin: 0 0 4px 0;
+                color: #0f172a;
+                font-size: 1.45rem;
+                font-weight: 700;
+            }
+            .exam-setup-sub {
+                margin: 0;
+                color: #475569;
+                font-size: 0.95rem;
+            }
+            .setup-section-label {
+                color: #0f172a;
+                font-size: 1rem;
+                font-weight: 700;
+                margin: 14px 0 6px 0;
+            }
+            div[data-testid="stTextInput"] input {
+                border-radius: 10px;
+                border: 1px solid #bfdbfe;
+                background: #ffffff;
+            }
+            div[data-testid="stTextInput"] input:focus {
+                border-color: #2563eb;
+                box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+            }
+            div[data-testid="stButton"] > button {
+                border-radius: 12px;
+                border: 1px solid #bfdbfe;
+                background: #ffffff;
+                color: #0f172a;
+                font-weight: 600;
+                padding: 0.65rem 1rem;
+                transition: all 0.18s ease;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            }
+            div[data-testid="stButton"] > button:hover {
+                background: #eff6ff;
+                border-color: #2563eb;
+                color: #1d4ed8;
+                transform: translateY(-1px);
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
 
-        if st.session_state.page == "start_exam":
+    def render(self):
+        self._inject_theme_css()
+
+        if st.session_state.get("page") == "start_exam":
             self.render_start()
         else:
             self.render_exam()
 
     def render_start(self):
+        if st.button("⬅ กลับหน้าเลือกข้อสอบ"):
+            st.session_state.page = "select_exam"
 
-        if st.button("⬅ กลับ"):
-            self.state.go("home")
+        level_label = str(st.session_state.get("level", "")).upper()
+        level_badge = f" • ระดับ {level_label}" if level_label else ""
 
-        name = st.text_input("ชื่อ")
-        name = clean_student_name(name)
-
-        test_type = st.radio(
-            "ประเภท",
-            ["Pre-test", "Post-test"],
-            horizontal=True
+        st.markdown(
+            f"""
+            <div class="exam-setup-hero">
+                <div class="exam-setup-badge">EXAM{level_badge}</div>
+                <div class="exam-setup-title">ก่อนเริ่มทำข้อสอบ</div>
+                <p class="exam-setup-sub">
+                    กรอกชื่อผู้สอบ เลือกประเภทแบบทดสอบ และเลือกชุดข้อสอบ
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
+        st.markdown(
+            '<div class="setup-section-label">ชื่อผู้สอบ</div>', unsafe_allow_html=True)
+        raw_name = st.text_input(
+            "ชื่อ",
+            placeholder="ชื่อ-นามสกุล",
+            label_visibility="collapsed",
+            key="exam_student_name_input",
+        )
+        name = clean_student_name(raw_name)
+
+        is_prelearn = st.session_state.get("password_type") == "prelearn"
+
+        if is_prelearn:
+            test_type = "prelearn"
+            st.markdown(
+                """
+                <div style="
+                    background: #eff6ff;
+                    border: 1px solid #bfdbfe;
+                    border-radius: 10px;
+                    padding: 10px 14px;
+                    color: #1d4ed8;
+                    font-weight: 600;
+                    margin: 12px 0;
+                ">
+                    ประเภทแบบทดสอบ: Prelearn
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                '<div class="setup-section-label">ประเภทแบบทดสอบ</div>', unsafe_allow_html=True)
+            test_type = st.radio(
+                "ประเภท",
+                ["Pre-test", "Post-test"],
+                horizontal=True,
+                label_visibility="collapsed",
+                key="exam_test_type_radio",
+            )
+
+        st.markdown('<div class="setup-section-label">ชุดข้อสอบ</div>',
+                    unsafe_allow_html=True)
         exam_set = st.radio(
             "ชุดข้อสอบ",
             [*range(1, 11)],
-            horizontal=True
+            horizontal=True,
+            label_visibility="collapsed",
+            key="exam_set_radio",
         )
 
-        if st.session_state.password_type == "prelearn":
-            test_type = "prelearn"
-
-        if st.button("เริ่ม"):
+        st.markdown("<div style='height: 12px;'></div>",
+                    unsafe_allow_html=True)
+        if st.button("เริ่มทำข้อสอบ ▶", key="start_exam_btn", use_container_width=True):
             if not name:
                 st.warning("กรอกชื่อ")
             else:
@@ -59,18 +180,26 @@ class ExamPage:
         seed = hash(name)
         rnd = random.Random(seed)
 
-        if st.button("⬅ กลับ"):
-            self.state.go("home")
+        if st.button("⬅ กลับหน้าเลือกข้อสอบ"):
+            st.session_state.page = "select_exam"
 
         st.title(f"ข้อสอบ {level.upper()}")
         st.write(f"👤 {name}")
 
-        questions, path = ExamService.load(
-            level,
-            st.session_state.test_type,
-            st.session_state.exam_set,
-            name
-        )
+        try:
+            questions, path = ExamService.load(
+                level,
+                st.session_state.test_type,
+                st.session_state.exam_set,
+                name,
+            )
+        except ExamUnderDevelopmentError:
+            ExamService.render_under_development(
+                level,
+                st.session_state.test_type,
+                st.session_state.exam_set,
+            )
+            st.stop()
 
         user_answers = []
 
@@ -132,9 +261,97 @@ class ExamPage:
             st.success(f"✅ ผลสอบถูกส่งเข้าระบบแล้ว!")
 
             if percentage >= 50:
-                st.success(f"🎉 ยินดีด้วย! ได้คะแนนเกินครึ่งเลยน้า")
+                st.success(f"🎉 ยินดีด้วย! ได้คะแนนเกินครึ่งเลยน้า น้อง {name}")
             else:
-                st.error(f"❌ เสียใจด้วย! คะแนนไม่ถึงครึ่งนะ ลองกลับไปทบทวนใหม่น้า")
+                st.error(
+                    f"❌ เสียใจด้วย! คะแนนไม่ถึงครึ่งนะ น้อง {name} ลองกลับไปทบทวนใหม่น้า")
 
-        if st.button("⬅ กลับหน้าเลือกข้อสอบ"):
-            st.session_state.page = "select_exam"
+            render_score_popup(name, percentage)
+
+
+HIGH_SCORE_POPUPS = [
+    ("😏 เกินครึ่งแบบเนียน ๆ",
+     "ทะลุครึ่งมาได้ซะงั้น นึกว่าจะตอบมั่วถูกซะอีก! รักษามาตรฐานความปั่นนี้ต่อไปนะ"),
+    ("😎 โหดอยู่นะเนี่ย",
+     "คะแนนเกินครึ่งแล้วจ้า แต่ยังประมาทไม่ได้นะ เดี๋ยวรอบหน้าโดนข้อสอบตบคืน"),
+    ("🥳 ผ่านครึ่งแบบเท่ ๆ",
+     "ยินดีด้วยนะ ได้เกินครึ่งแล้ว! พร้อมอวดเพื่อนหรือยังว่าทำได้เกินครึ่งแล้วนะ"),
+    ("😜 เก่งเกินคาดไปนิดนึง",
+     "เกินครึ่งเฉยเลยอะ แสดงว่ายังมีสติอยู่บ้างตอนทำข้อสอบ อยู่นะเนี่ย!"),
+    ("🧠 อ่านเกมโจทย์ขาดอยู่นะ",
+     "ตีความโจทย์กับเงื่อนไขได้ดีเกินครึ่งเลยนะ! ลองขยับไปลองโจทย์ประยุกต์หรือโจทย์พลิกแพลงดูจะยิ่งคมขึ้นอีก"),
+    ("📐 พื้นฐานแน่นแบบไม่ธรรมดา",
+     "จับจุดสูตรและวิธีคิดได้หลายข้อเลยนะเนี่ย ลองจับเวลาทำเพิ่มอีกนิด จะได้เก็บแต้มโหด ๆ ในสนามจริง"),
+    ("🎯 แม่นยำใช้ได้เลยทีเดียว",
+     "ผ่านครึ่งมาแบบมีหลักการไม่มั่วซั่ว! เก็บจุดที่ยังพลาดเล็ก ๆ น้อย ๆ ไปอุดรอยรั่ว แล้วไปลุ้นท็อปกัน"),
+    ("🔥 เครื่องติดแล้วนะเนี่ย",
+     "เริ่มอ่านทางข้อสอบออกแล้วใช่ไหมล่ะ ลองท้าทายตัวเองกับข้อระดับยากขึ้นอีกสเต็ปดูเลย"),
+]
+
+LOW_SCORE_POPUPS = [
+    ("😭 เศร้าจนน้ำตาซึม...",
+     "คะแนนไม่ถึงครึ่งอะ... เห็นแล้วใจบางเลยนะเนี่ย กลับไปทบทวนก่อนค่อยมาแก้มือนะ"),
+    ("🥲 อกหักจากคะแนนเต็ม",
+     "ไม่ถึงครึ่งไม่เป็นไรนะ แต่... ข้อสอบมันโหดหรือเราลืมสูตรกันแน่? ลองเปิดสมุดดูอีกทีนะ"),
+    ("💔 ปวดใจแทนเลยอะ",
+     "คะแนนต่ำกว่าครึ่งไปนิดเดียวเอง... มั้งนะ? พักหายใจสักแป๊บแล้วค่อยกลับมาลุยใหม่นะ"),
+    ("🫠 สภาพไม่ไหวจะเคลียร์",
+     "ไม่ถึงครึ่งแล้วหนึ่ง! ลองทบทวนหัวข้อที่พลาดดูนะ รอบหน้าเอาใหม่ สู้ ๆ นะคนเก่ง"),
+    ("📝 ข้อสอบบอกให้ทบทวนนิยามก่อน",
+     "ไม่ถึงครึ่งไม่แปลกเลยถ้ายังลืมนิยามหรือเงื่อนไขสำคัญ ลองย้อนอ่านเนื้อหาให้เคลียร์ก่อนค่อยลุยใหม่นะ"),
+    ("🔍 พลาดตรงไหนต้องตามไปแก้ตรงนั้น",
+     "ลองดูว่าข้อที่พลาดเกิดจากตีโจทย์ผิด แทนค่าพลาด หรือคิดเลขผิด แล้วแก้ทีละจุด รับรองคะแนนพุ่งขึ้นแน่"),
+    ("📚 แพ้ทางโจทย์พลิกแพลงนิดหน่อย",
+     "บางข้อดูเหมือนยาก แต่จริง ๆ ก็ยากแหละ ลองฝึกโจทย์พื้นฐานเพิ่มอีกนิดจะมองออกง่ายขึ้นเยอะ"),
+    ("🌱 จุดเริ่มต้นของการอัปเลเวล",
+     "รอบนี้ยังเก็บแต้มได้ไม่ถึงครึ่ง แต่ได้รู้แล้วว่าบทไหนต้องเน้น! ทบทวนหัวข้อที่คะแนนน้อยก่อนเลยนะ"),
+]
+
+
+@st.dialog("ผลการทำแบบทดสอบ")
+def _show_score_dialog(title: str, badge_label: str, name: str, message: str, accent_color: str, state_key: str):
+    st.markdown(
+        f"""
+        <div style="
+            border-left: 5px solid {accent_color};
+            padding-left: 14px;
+            margin-bottom: 12px;
+        ">
+            <div style="font-size: 0.85rem; font-weight: 700; color: {accent_color}; margin-bottom: 4px;">
+                {badge_label}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
+                {title}
+            </div>
+            <div style="font-size: 0.95rem; font-weight: 600; color: #334155;">
+                น้อง {name}
+            </div>
+        </div>
+        <p style="color: #334155; font-size: 0.98rem; line-height: 1.6; margin: 0 0 12px 0;">
+            {message}
+        </p>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("รับทราบ / ปิดหน้าต่างนี้", key="close_funny_score_popup", use_container_width=True):
+        st.session_state[state_key] = True
+        st.rerun()
+
+
+def render_score_popup(name: str, percentage: float, state_key: str = "score_popup_dismissed"):
+    if st.session_state.get(state_key, False):
+        return
+
+    popup_key = f"score_popup_choice_{name}_{round(percentage, 2)}"
+    if popup_key not in st.session_state:
+        pool = HIGH_SCORE_POPUPS if percentage >= 50 else LOW_SCORE_POPUPS
+        st.session_state[popup_key] = random.choice(pool)
+
+    title, message = st.session_state[popup_key]
+    is_high = percentage >= 50
+    accent_color = "#2563eb" if is_high else "#dc2626"
+    badge_label = "🎉 ดีใจแบบสุด" if is_high else "😭 โหมดเศร้าจัดเต็ม"
+
+    _show_score_dialog(title, badge_label, name,
+                       message, accent_color, state_key)
