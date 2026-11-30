@@ -2,6 +2,7 @@ from collections import defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from email import encoders
+from reportlab.lib.utils import ImageReader
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -208,7 +209,7 @@ def generate_exam_pdf(
 
     safe_test_type = test_type.replace("_", "-")
     file_path = os.path.join(
-        output_dir, f"Exam-Result-{str(hash(student_name)[:5])}-{safe_test_type}.pdf")
+        output_dir, f"Exam-Result-{str(hash(student_name))[:5]}-{safe_test_type}.pdf")
 
     label_style = ParagraphStyle("Label", fontName="ThaiRegular", fontSize=12)
     value_style = ParagraphStyle("Value", fontName="ThaiThin", fontSize=12)
@@ -298,7 +299,7 @@ def generate_question_pdf(question_path: str, student_name: str, output_dir: str
         data = json.load(f)
 
     pdf_file = os.path.join(
-        output_dir, f"Questions_Answer_{str(hash(student_name)[:5])}.pdf")
+        output_dir, f"Questions_Answer_{str(hash(student_name))[:5]}.pdf")
     c = canvas.Canvas(pdf_file, pagesize=A4)
     width, height = A4
 
@@ -443,7 +444,7 @@ def generate_question_pdf(question_path: str, student_name: str, output_dir: str
         img = None
         img_w = img_h = 0.0
         if item.get("image"):
-            img_path = os.path.join(BASE_DIR, item["image"])
+            img_path = os.path.join(BASE_DIR,  item["image"])
             if os.path.exists(img_path):
                 try:
                     reader = ImageReader(img_path)
