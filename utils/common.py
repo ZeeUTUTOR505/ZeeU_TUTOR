@@ -34,7 +34,7 @@ import textwrap
 
 current_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(current_dir, ".."))
-env_path = os.path.join(project_root, "secrect", ".env")
+env_path = os.path.join(project_root, "secret", ".env")
 load_dotenv(env_path)
 chart_path = "topic_chart.png"
 SUBMIT_LOG_FILE = "submit_log.json"
@@ -190,7 +190,7 @@ def summarize_by_topic(result_detail):
 
 def generate_exam_pdf(student_name, level, test_type, score, total, result_detail):
 
-    file_path = f"Exam-Result-{test_type.replace('_', '-')}.pdf"
+    file_path = f"Exam-Result-{student_name}-{test_type.replace('_', '-')}.pdf"
 
     # register font
     pdfmetrics.registerFont(
@@ -344,13 +344,13 @@ def generate_exam_pdf(student_name, level, test_type, score, total, result_detai
     return file_path
 
 
-def generate_question_pdf(question_path):
+def generate_question_pdf(question_path, student_name):
 
     question_path = os.path.join(BASE_DIR, question_path)
     with open(question_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    pdf_file = "Questions_Answer.pdf"
+    pdf_file = f"Questions_Answer_{student_name}.pdf"
     c = canvas.Canvas(pdf_file, pagesize=A4)
     width, height = A4
 
@@ -584,8 +584,12 @@ class EmailServicec:
 
     @staticmethod
     def _get_secret(key, default=None):
-        if key in st.secrets:
-            return st.secrets[key]
+        try:
+            secrets = st.secrets.to_dict()
+            if key in secrets:
+                return secrets[key]
+        except Exception:
+            pass
         return os.getenv(key, default)
 
     @staticmethod
@@ -664,7 +668,7 @@ class EmailServicec:
         result_pdf = generate_exam_pdf(
             student_name, level, test_type, score, total, result_detail
         )
-        question_pdf = generate_question_pdf(question_path)
+        question_pdf = generate_question_pdf(question_path, student_name)
 
         subject = f"ผลสอบ {student_name} ระดับ {level.upper()} ({test_type}) - {date}"
         body = f"""
