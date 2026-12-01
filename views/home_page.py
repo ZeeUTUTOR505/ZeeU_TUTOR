@@ -492,12 +492,12 @@ div[data-testid="stButton"] > button:hover {{
         self._render_running_pets(
             items=[
                 {"emoji": "❄️", "duration": "12s", "delay": "0s", "bottom": "1px"},
-                {"emoji": "🎃", "duration": "15s",
+                {"emoji": "☃️", "duration": "15s",
                     "delay": "-5s", "bottom": "-0.1px"},
-                {"emoji": "🕸️", "duration": "18s",
-                    "delay": "-9s", "bottom": "0px"},
-                {"emoji": "👻", "duration": "16s",
+                {"emoji": "𓂃 ˚.🎀༘⋆ ࣪⋆🧣˚ ༘", "duration": "16s",
                  "delay": "-11s", "bottom": "0px"},
+                {"emoji": "🎅🏼", "duration": "11s",
+                 "delay": "-14s", "bottom": "0px"},
             ]
         )
 
