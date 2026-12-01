@@ -1,6 +1,9 @@
 import streamlit as st
 from services.email_service import EmailService
 from utils.common import Validator
+import streamlit as st
+from services.email_service import EmailService
+from utils.common import Validator
 
 
 class RegisterPage:
@@ -8,160 +11,174 @@ class RegisterPage:
     def __init__(self, state):
         self.state = state
 
+    def _inject_theme_css(self):
+        st.markdown(
+            """
+            <style>
+            .reg-hero {
+                background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+                border: 1px solid #bfdbfe;
+                border-left: 6px solid #2563eb;
+                border-radius: 14px;
+                padding: 20px 24px;
+                margin-bottom: 20px;
+                box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            }
+            .reg-hero-badge {
+                display: inline-block;
+                background: #dbeafe;
+                color: #1d4ed8;
+                font-weight: 700;
+                font-size: 0.8rem;
+                padding: 3px 10px;
+                border-radius: 999px;
+                margin-bottom: 8px;
+            }
+            .reg-hero-title {
+                margin: 0 0 4px 0;
+                color: #0f172a;
+                font-size: 1.5rem;
+                font-weight: 700;
+            }
+            .reg-hero-sub {
+                margin: 0;
+                color: #475569;
+                font-size: 0.95rem;
+            }
+            .reg-section-header {
+                margin: 18px 0 10px 0;
+                padding-bottom: 6px;
+                border-bottom: 1px solid #e2e8f0;
+                color: #0f172a;
+                font-size: 1.05rem;
+                font-weight: 700;
+            }
+            .reg-section-sub {
+                color: #64748b;
+                font-size: 0.85rem;
+                font-weight: 400;
+                margin-left: 8px;
+            }
+            .field-label {
+                font-weight: 600;
+                font-size: 0.95rem;
+                color: #0f172a;
+                margin-top: 10px;
+                margin-bottom: 6px;
+            }
+            div[data-testid="stTextInput"] input {
+                border-radius: 12px !important;
+                border: 1px solid #bfdbfe !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                padding: 0.65rem 0.9rem !important;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+            }
+            div[data-testid="stTextInput"] input:focus {
+                border-color: #2563eb !important;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+            }
+            div[data-testid="stButton"] > button {
+                width: 100%;
+                border-radius: 12px;
+                border: 1px solid #bfdbfe;
+                background: #ffffff;
+                color: #0f172a;
+                font-weight: 600;
+                padding: 0.75rem 1rem;
+                transition: all 0.18s ease;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            }
+            div[data-testid="stButton"] > button:hover {
+                background: #eff6ff;
+                border-color: #2563eb;
+                color: #1d4ed8;
+                transform: translateY(-1px);
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+
     def render(self):
-
-        st.markdown("""
-        <style>
-
-        [data-testid="stAppViewContainer"] {
-            background:
-                radial-gradient(circle at top left, rgba(99,102,241,0.15), transparent 30%),
-                radial-gradient(circle at bottom right, rgba(236,72,153,0.15), transparent 30%),
-                linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
-        }
-
-        .block-container {
-            max-width: 760px;
-            padding-top: 2rem;
-        }
-
-        .input-label {
-            font-weight: 700;
-            margin-bottom: 8px;
-            color: #0f172a;
-        }
-
-        .stTextInput input {
-            border-radius: 18px !important;
-            border: 2px solid transparent !important;
-            padding: 15px 18px !important;
-            font-size: 16px !important;
-
-            background: rgba(255,255,255,0.9) !important;
-
-            transition: 0.25s ease;
-        }
-
-        .stTextInput input:focus {
-            border-color: #6366f1 !important;
-
-            box-shadow:
-                0 0 0 4px rgba(99,102,241,0.14) !important;
-        }
-
-        .stButton button {
-            width: 100%;
-            border: none;
-            border-radius: 18px;
-            padding: 15px;
-            font-size: 17px;
-            font-weight: 800;
-            color: white;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #6366f1,
-                    #8b5cf6,
-                    #ec4899
-                );
-
-            transition: 0.25s ease;
-        }
-
-        .stButton button:hover {
-            transform: translateY(-2px);
-        }
-
-        .stSuccess, .stWarning, .stError {
-            border-radius: 16px !important;
-        }
-
-        </style>
-        """, unsafe_allow_html=True)
-
-        st.markdown("""
-        <div style="
-            text-align:center;
-            padding:20px 0;
-        ">
-            <h1 style="
-                font-size:48px;
-                font-weight:900;
-                margin-bottom:10px;
-                background: linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);
-                -webkit-background-clip:text;
-                -webkit-text-fill-color:transparent;
-            ">
-                📚 สมัครเรียน
-            </h1>
-        </div>
-        """, unsafe_allow_html=True)
+        self._inject_theme_css()
 
         st.markdown(
-            '<div class="input-label" style="margin-top:30px;">👤 ชื่อ-นามสกุล</div>',
-            unsafe_allow_html=True
+            """
+            <div class="reg-hero">
+                <div class="reg-hero-badge">STUDENT REGISTRATION</div>
+                <div class="reg-hero-title">Course Registration</div>
+                <p class="reg-hero-sub">
+                    Enter your details below and our team will reach out to confirm your enrollment.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
+        st.markdown(
+            """
+            <div class="reg-section-header">
+                Student Details
+                <span class="reg-section-sub">• Required information</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.markdown('<div class="field-label">Full Name</div>',
+                    unsafe_allow_html=True)
         name = st.text_input(
-            "ชื่อ-นามสกุล",
-            placeholder="กรอกชื่อ-นามสกุล",
+            "Full Name",
+            placeholder="e.g., Somchai Jaidee",
             label_visibility="collapsed",
-            key="register_name"
+            key="register_name",
         )
 
-        st.markdown(
-            '<div class="input-label">🎓 ระดับชั้น</div>',
-            unsafe_allow_html=True
-        )
-
+        st.markdown('<div class="field-label">Grade / Level</div>',
+                    unsafe_allow_html=True)
         grade = st.text_input(
-            "ระดับชั้น",
-            placeholder="เช่น ป.6 / ม.3 / ม.6",
+            "Grade / Level",
+            placeholder="e.g., Grade 6, Grade 9, Grade 12",
             label_visibility="collapsed",
-            key="register_grade"
+            key="register_grade",
         )
 
-        st.markdown(
-            '<div class="input-label">📱 เบอร์ติดต่อ</div>',
-            unsafe_allow_html=True
-        )
-
+        st.markdown('<div class="field-label">Phone Number</div>',
+                    unsafe_allow_html=True)
         phone = st.text_input(
-            "เบอร์ติดต่อ",
+            "Phone Number",
             placeholder="08xxxxxxxx",
             label_visibility="collapsed",
-            key="register_phone"
+            key="register_phone",
         )
 
-        if st.button("✅ ยืนยันการสมัคร"):
+        st.markdown("<div style='height: 12px;'></div>",
+                    unsafe_allow_html=True)
 
+        if st.button("Submit Registration", key="submit_registration", use_container_width=True):
             if not name.strip():
-                st.warning("กรุณากรอกชื่อ")
-
+                st.warning("Please enter your full name.")
             elif not grade.strip():
-                st.warning("กรุณากรอกระดับชั้น")
-
+                st.warning("Please enter your grade or level.")
             elif not Validator.is_valid_phone(phone):
-                st.warning("กรุณากรอกเบอร์ติดต่อให้ถูกต้อง")
-
+                st.warning("Please enter a valid phone number.")
             else:
-                with st.spinner("กำลังส่งข้อมูล..."):
-
+                with st.spinner("Sending registration..."):
                     success = EmailService.send_register(
                         name=name.strip(),
                         grade=grade.strip(),
-                        phone=phone.strip()
+                        phone=phone.strip(),
                     )
 
                 if success:
                     st.success(
-                        "🎉 สมัครเรียนสำเร็จ ทางเราจะติดต่อกลับโดยเร็วที่สุด"
-                    )
+                        "Registration submitted. We will contact you shortly.")
                 else:
                     st.error(
-                        "❌ ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
-                    )
+                        "Could not send your registration. Please try again.")
 
-        if st.button("⬅ กลับ"):
+        st.markdown("<div style='height: 10px;'></div>",
+                    unsafe_allow_html=True)
+        if st.button("Back to Home", key="back_to_home_from_register", use_container_width=True):
             self.state.go("home")
