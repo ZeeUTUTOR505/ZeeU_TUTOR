@@ -25,21 +25,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # 2. Check MIRROR_TOKEN availability
+      # 2. Diagnose GitHub Actions environment
       - name: Diagnose GitHub Secret
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: |
-          if [ -z "$MIRROR_TOKEN" ]; then
-            echo "::error::MIRROR_TOKEN is empty or unavailable."
-            echo "Check Settings > Secrets and variables > Actions."
+          echo "================================"
+          echo "GITHUB ACTIONS DIAGNOSTICS"
+          echo "================================"
+
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Branch: $GITHUB_REF"
+          echo "Actor: $GITHUB_ACTOR"
+
+          if [ -n "$MIRROR_TOKEN" ]; then
+            echo "MIRROR_TOKEN: AVAILABLE"
+            echo "Token length: ${#MIRROR_TOKEN}"
+          else
+            echo "::error::MIRROR_TOKEN NOT AVAILABLE"
             exit 1
           fi
 
-          echo "SUCCESS: MIRROR_TOKEN is accessible."
-          echo "TOKEN_LENGTH: ${#MIRROR_TOKEN}"
-
-      # 3. Configure destination authentication
+      # 3. Configure destination
       - name: Configure destination
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
@@ -53,11 +61,21 @@ jobs:
 
           echo "::add-mask::$AUTH"
 
-          echo "Destination configured."
-
           echo "AUTH_HEADER=AUTHORIZATION: basic $AUTH" >> "$GITHUB_ENV"
 
-      # 4. Push all branches
+          echo "Destination configured."
+
+      # 4. Verify destination authentication
+      - name: Test destination authentication
+        run: |
+          set -euo pipefail
+
+          git -c http.extraheader="$AUTH_HEADER" \
+            ls-remote destination HEAD
+
+          echo "Destination authentication successful."
+
+      # 5. Push all branches
       - name: Push all branches
         run: |
           set -euo pipefail
@@ -67,7 +85,7 @@ jobs:
 
           echo "All branches synchronized."
 
-      # 5. Push all tags
+      # 6. Push all tags
       - name: Push all tags
         run: |
           set -euo pipefail
@@ -77,7 +95,9 @@ jobs:
 
           echo "All tags synchronized."
 
-      # 6. Complete
+      # 7. Complete
       - name: Mirror completed
         run: |
-          echo "Repository mirroring completed successfully."
+          echo "================================"
+          echo "MIRROR COMPLETED SUCCESSFULLY"
+          echo "================================"
