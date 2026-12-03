@@ -1,5 +1,4 @@
-name: Streamlit Keep Alive
-
+name: Streamlit wake-up flow
 on:
   schedule:
     # 05:30 ICT (UTC+7) = 22:30 UTC (previous day)
