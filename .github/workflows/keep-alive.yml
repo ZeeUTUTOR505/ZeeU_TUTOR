@@ -3,7 +3,6 @@ name: Streamlit Wake-up Flow
 on:
     schedule:
         - cron: "30 20 * * *"
-        # 07:17 ICT (UTC+7) = 00:17 UTC
         - cron: "59 0 * * *"
         - cron: "33 12 * * *"
 
@@ -18,19 +17,16 @@ jobs:
         timeout-minutes: 15
 
         steps:
-            # 1. Setup Python
             - name: Setup Python
               uses: actions/setup-python@v5
               with:
                   python-version: "3.12"
 
-            # 2. Install Playwright and Chromium Headless Shell
             - name: Install Playwright
               run: |
                   python -m pip install --no-cache-dir playwright
                   python -m playwright install --with-deps --only-shell chromium
 
-            # 3. Refresh both Streamlit applications
             - name: Refresh both Streamlit apps
               run: |
                   python -u - <<'PY'
@@ -40,95 +36,140 @@ jobs:
                   URLS = [
                       "https://zeeututor.streamlit.app/",
                       "https://zeeututor2.streamlit.app/",
+                       "https://zeeututor3.streamlit.app/",
                   ]
 
-                  WAKE_BUTTON_TEXT = "Yes, get this app back up!"
+                  WAKE_TEXT = "Yes, get this app back up!"
 
-                  async def click_wake_if_present(page):
-                      # Check main page and all iframes
-                      targets = [page] + list(page.frames)
+                  APP_SELECTOR = (
+                      '[data-testid="stApp"], '
+                      '[data-testid="stAppViewContainer"]'
+                  )
 
-                      for target in targets:
-                          btn = target.get_by_role(
-                              "button",
-                              name=WAKE_BUTTON_TEXT
+                  async def diagnostics(page, slug):
+                      print(f"\n========== DIAGNOSTICS: {slug} ==========")
+                      print("Final URL:", page.url)
+                      print("Page title:", await page.title())
+
+                      try:
+                          body = await page.locator("body").inner_text(
+                              timeout=10000
                           )
+                          print("Page content:")
+                          print(body[:4000])
+                      except Exception as e:
+                          print("Could not read page:", e)
 
-                          if await btn.count() > 0:
-                              if await btn.first.is_visible():
-                                  print(
-                                      "Sleeping app detected. "
-                                      "Clicking wake-up button..."
-                                  )
+                      try:
+                          buttons = await page.locator("button").all_text_contents()
+                          print("Buttons detected:", buttons)
+                      except Exception as e:
+                          print("Button inspection failed:", e)
 
-                                  await btn.first.click(timeout=20000)
-                                  return True
+                      print("Frames:")
+                      for frame in page.frames:
+                          print(" -", frame.url)
 
-                      return False
+                      print("========================================")
 
-                  async def wait_for_app(page, timeout_ms=180000):
+                  async def find_wake_button(page):
+                      for frame in page.frames:
+                          try:
+                              locator = frame.get_by_text(
+                                  WAKE_TEXT,
+                                  exact=False
+                              )
+
+                              count = await locator.count()
+
+                              for i in range(count):
+                                  element = locator.nth(i)
+
+                                  if await element.is_visible():
+                                      return element
+
+                          except Exception:
+                              continue
+
+                      return None
+
+                  async def wait_for_app(page, timeout=180000):
                       await page.wait_for_selector(
-                          '[data-testid="stApp"]',
-                          state="attached",
-                          timeout=timeout_ms
-                      )
-
-                      await page.wait_for_selector(
-                          '[data-testid="stApp"]',
+                          APP_SELECTOR,
                           state="visible",
-                          timeout=timeout_ms
+                          timeout=timeout
                       )
 
-                  async def visit(page, url, index):
+                  async def visit(browser, url, index):
                       slug = f"app{index + 1}"
 
-                      print(f"\nOpening ({slug}): {url}")
+                      print(f"\nOpening {slug}: {url}")
 
-                      await page.goto(
-                          url,
-                          wait_until="domcontentloaded",
-                          timeout=120000
-                      )
+                      context = await browser.new_context()
+                      page = await context.new_page()
 
-                      await page.wait_for_timeout(5000)
-
-                      # First wake-up check
-                      woke = await click_wake_if_present(page)
-
-                      if not woke:
-                          print("No wake button found. Checking again...")
-                          await page.wait_for_timeout(5000)
-                          woke = await click_wake_if_present(page)
-
-                      if not woke:
-                          print(
-                              f"No wake button found for {slug}. "
-                              "Checking whether app is already running..."
+                      try:
+                          response = await page.goto(
+                              url,
+                              wait_until="domcontentloaded",
+                              timeout=120000
                           )
 
-                          await wait_for_app(page, timeout_ms=60000)
+                          print("HTTP status:",
+                                response.status if response else "No response")
 
-                          print(f"ALREADY ACTIVE: {url}")
-                          return
+                          print("Final URL:", page.url)
 
-                      # Wait for Streamlit to become available
-                      print("Waiting for Streamlit app to start...")
+                          await page.wait_for_timeout(8000)
 
-                      await wait_for_app(page)
-                      await page.wait_for_timeout(5000)
+                          # Look for sleeping-app button
+                          wake_button = await find_wake_button(page)
 
-                      # Reload to confirm active session
-                      print("Reloading page to confirm active session...")
+                          if wake_button:
+                              print(f"{slug} is sleeping. Waking up...")
 
-                      await page.reload(
-                          wait_until="domcontentloaded",
-                          timeout=120000
-                      )
+                              await wake_button.click(timeout=30000)
 
-                      await wait_for_app(page)
-                      await page.wait_for_timeout(8000)
+                              print("Wake button clicked successfully.")
 
-                      print(f"SUCCESS: {url}")
+                              await wait_for_app(page, timeout=300000)
+
+                              print("Streamlit interface detected.")
+
+                          else:
+                              print(f"No wake button found for {slug}.")
+
+                              try:
+                                  await wait_for_app(page, timeout=60000)
+                                  print(f"{slug} is already running.")
+
+                              except Exception:
+                                  await diagnostics(page, slug)
+                                  raise RuntimeError(
+                                      f"{slug}: Neither wake button nor "
+                                      "Streamlit interface was detected."
+                                  )
+
+                          # Verify the app after loading
+                          print(f"Verifying {slug}...")
+
+                          await page.wait_for_timeout(5000)
+
+                          await page.reload(
+                              wait_until="domcontentloaded",
+                              timeout=120000
+                          )
+
+                          await wait_for_app(page, timeout=180000)
+
+                          print(f"SUCCESS: {url}")
+
+                      except Exception:
+                          await diagnostics(page, slug)
+                          raise
+
+                      finally:
+                          await context.close()
 
                   async def main():
                       failures = []
@@ -137,15 +178,13 @@ jobs:
                           browser = await p.chromium.launch()
 
                           try:
-                              context = await browser.new_context()
-                              page = await context.new_page()
-
-                              for i, url in enumerate(URLS):
+                              for index, url in enumerate(URLS):
                                   try:
-                                      await visit(page, url, i)
+                                      await visit(browser, url, index)
 
                                   except Exception as e:
-                                      print(f"FAILED: {url} -> {e}")
+                                      print(f"FAILED: {url}")
+                                      print("Reason:", repr(e))
                                       failures.append((url, str(e)))
 
                           finally:
@@ -153,10 +192,10 @@ jobs:
 
                       if failures:
                           raise RuntimeError(
-                              f"Failed to refresh {len(failures)} app(s): {failures}"
+                              f"{len(failures)} app(s) failed: {failures}"
                           )
 
-                      print("\nAll Streamlit applications checked successfully.")
+                      print("\nAll Streamlit apps verified successfully!")
 
                   asyncio.run(main())
                   PY
