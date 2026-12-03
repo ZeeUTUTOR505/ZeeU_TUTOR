@@ -16,18 +16,84 @@ on:
 jobs:
   keep-alive:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
-      - name: Wake ZeeU TUTOR
-        run: |
-          curl -L -sS --retry 2 --retry-delay 10 \
-            --max-time 180 -o /dev/null \
-            -w "ZeeU TUTOR: HTTP %{http_code}\n" \
-            https://zeeututor.streamlit.app/
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Wake ZeeU TUTOR 2
+      - name: Install Playwright
         run: |
-          curl -L -sS --retry 2 --retry-delay 10 \
-            --max-time 180 -o /dev/null \
-            -w "ZeeU TUTOR 2: HTTP %{http_code}\n" \
-            https://zeeututor2.streamlit.app/
+          pip install playwright
+          playwright install chromium --with-deps
+
+      - name: Refresh both Streamlit apps
+        run: |
+          python - <<'PY'
+          import asyncio
+          from playwright.async_api import async_playwright
+
+          URLS = [
+              "https://zeeututor.streamlit.app/",
+              "https://zeeututor2.streamlit.app/"
+          ]
+
+          async def visit(page, url):
+              print(f"\nOpening: {url}")
+
+              try:
+                  await page.goto(
+                      url,
+                      wait_until="domcontentloaded",
+                      timeout=120000
+                  )
+
+                  await page.wait_for_timeout(5000)
+
+                  wake_button = page.get_by_role(
+                      "button",
+                      name="Yes, get this app back up!"
+                  )
+
+                  if await wake_button.count() > 0:
+                      print("Sleeping app detected. Clicking wake button...")
+
+                      await wake_button.click(timeout=15000)
+
+                      print("Wake button clicked. Waiting for app...")
+
+                      await page.wait_for_selector(
+                          '[data-testid="stApp"]',
+                          timeout=120000
+                      )
+
+                  else:
+                      print("No sleep button detected.")
+
+                      await page.wait_for_selector(
+                          '[data-testid="stApp"]',
+                          timeout=30000
+                      )
+
+                  await page.wait_for_timeout(10000)
+
+                  print(f"SUCCESS: {url}")
+
+              except Exception as e:
+                  print(f"FAILED: {url}")
+                  print(str(e))
+
+          async def main():
+              async with async_playwright() as p:
+                  browser = await p.chromium.launch()
+                  page = await browser.new_page()
+
+                  for url in URLS:
+                      await visit(page, url)
+
+                  await browser.close()
+
+          asyncio.run(main())
+          </PY>
