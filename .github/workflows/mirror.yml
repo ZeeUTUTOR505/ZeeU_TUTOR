@@ -1,0 +1,23 @@
+name: Mirror Repository
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Mirror repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push to destination
+        run: |
+          git remote add destination https://x-access-token:${{ secrets.MIRROR_TOKEN }}@github.com/zeeututor/Zeeu_TUTOR_2.git
+          git push destination --all --force
+          git push destination --tags --force
