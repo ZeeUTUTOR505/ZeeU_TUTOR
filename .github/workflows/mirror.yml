@@ -6,98 +6,21 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: repository-mirror
-  cancel-in-progress: false
-
 jobs:
   mirror:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout source repository
       - name: Checkout source
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      # 2. Diagnose GitHub Actions environment
-      - name: Diagnose GitHub Secret
+      - name: Push to destination
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: |
-          echo "================================"
-          echo "GITHUB ACTIONS DIAGNOSTICS"
-          echo "================================"
-
-          echo "Repository: $GITHUB_REPOSITORY"
-          echo "Event: $GITHUB_EVENT_NAME"
-          echo "Branch: $GITHUB_REF"
-          echo "Actor: $GITHUB_ACTOR"
-
-          if [ -n "$MIRROR_TOKEN" ]; then
-            echo "MIRROR_TOKEN: AVAILABLE"
-            echo "Token length: ${#MIRROR_TOKEN}"
-          else
-            echo "::error::MIRROR_TOKEN NOT AVAILABLE"
-            exit 1
-          fi
-
-      # 3. Configure destination
-      - name: Configure destination
-        env:
-          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          git remote add destination \
-            https://github.com/zeeututor/Zeeu_TUTOR_2.git
-
-          AUTH=$(printf 'x-access-token:%s' "$MIRROR_TOKEN" | base64 -w 0)
-
-          echo "::add-mask::$AUTH"
-
-          echo "AUTH_HEADER=AUTHORIZATION: basic $AUTH" >> "$GITHUB_ENV"
-
-          echo "Destination configured."
-
-      # 4. Verify destination authentication
-      - name: Test destination authentication
-        run: |
-          set -euo pipefail
-
-          git -c http.extraheader="$AUTH_HEADER" \
-            ls-remote destination HEAD
-
-          echo "Destination authentication successful."
-
-      # 5. Push all branches
-      - name: Push all branches
-        run: |
-          set -euo pipefail
-
-          git -c http.extraheader="$AUTH_HEADER" \
-            push destination --all --force
-
-          echo "All branches synchronized."
-
-      # 6. Push all tags
-      - name: Push all tags
-        run: |
-          set -euo pipefail
-
-          git -c http.extraheader="$AUTH_HEADER" \
-            push destination --tags --force
-
-          echo "All tags synchronized."
-
-      # 7. Complete
-      - name: Mirror completed
-        run: |
-          echo "================================"
-          echo "MIRROR COMPLETED SUCCESSFULLY"
-          echo "================================"
+          git remote add destination https://x-access-token:${MIRROR_TOKEN}@github.com/zeeututor/Zeeu_TUTOR_2.git
+          git push destination --all --force
+          git push destination --tags --force
