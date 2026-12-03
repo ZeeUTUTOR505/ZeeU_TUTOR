@@ -6,6 +6,11 @@ on:
       - main
   workflow_dispatch:
 
+# Prevent overlapping mirror operations
+concurrency:
+  group: repository-mirror
+  cancel-in-progress: false
+
 jobs:
   mirror:
     runs-on: ubuntu-latest
@@ -17,10 +22,31 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Validate mirror token
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+        run: |
+          if [ -z "$MIRROR_TOKEN" ]; then
+            echo "::error::MIRROR_TOKEN is empty or unavailable"
+            exit 1
+          fi
+          echo "Mirror token is available."
+
       - name: Push to destination
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: |
-          git remote add destination https://x-access-token:${MIRROR_TOKEN}@github.com/zeeututor/Zeeu_TUTOR_2.git
-          git push destination --all --force
-          git push destination --tags --force
+          set -euo pipefail
+
+          git remote add destination \
+            https://github.com/zeeututor/Zeeu_TUTOR_2.git
+
+          AUTH=$(printf 'x-access-token:%s' "$MIRROR_TOKEN" | base64 -w 0)
+
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            push destination --all --force
+
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            push destination --tags --force
+
+          echo "Repository mirror completed successfully."
