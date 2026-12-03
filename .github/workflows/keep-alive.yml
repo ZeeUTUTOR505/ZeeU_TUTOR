@@ -1,4 +1,5 @@
 name: Streamlit wake-up flow
+
 on:
   schedule:
     # 05:30 ICT (UTC+7) = 22:30 UTC (previous day)
@@ -36,19 +37,29 @@ jobs:
               "https://zeeututor2.streamlit.app/",
           ]
 
+          WAKE_BUTTON_TEXT = "Yes, get this app back up!"
+
+
           async def click_wake_if_present(page):
               # Check main page and any iframes for the wake button
               targets = [page] + list(page.frames)
               for target in targets:
-                  btn = target.get_by_role("button", name="Yes, get this app back up!")
+                  btn = target.get_by_role("button", name=WAKE_BUTTON_TEXT)
                   if await btn.count() > 0 and await btn.first.is_visible():
-                      print("Sleeping app detected. Clicking wake button...")
+                      print("Sleeping app detected. Clicking 'Yes, get this app back up!'...")
                       await btn.first.click(timeout=20000)
                       return True
               return False
 
-          async def visit(page, url):
-              print(f"\nOpening: {url}")
+
+          async def wait_for_app(page, timeout_ms=180000):
+              await page.wait_for_selector('[data-testid="stApp"]', state="attached", timeout=timeout_ms)
+              await page.wait_for_selector('[data-testid="stApp"]', state="visible", timeout=timeout_ms)
+
+
+          async def visit(page, url, index):
+              slug = f"app{index + 1}"
+              print(f"\nOpening ({slug}): {url}")
               await page.goto(url, wait_until="domcontentloaded", timeout=120000)
               await page.wait_for_timeout(5000)
 
@@ -58,15 +69,21 @@ jobs:
                   await page.wait_for_timeout(5000)
                   woke = await click_wake_if_present(page)
 
-              await page.wait_for_selector('[data-testid="stApp"]', timeout=180000)
+              if not woke:
+                  print(f"No wake button found for {slug} — already awake. Moving to next URL...")
+                  return
+
+              # App was sleeping: wait for Streamlit container to mount and become visible
+              await wait_for_app(page)
               await page.wait_for_timeout(5000)
 
               # Force a clean reload so the app finishes warming and renders fresh
               print("Reloading page to confirm active session...")
               await page.reload(wait_until="domcontentloaded", timeout=120000)
-              await page.wait_for_selector('[data-testid="stApp"]', timeout=180000)
+              await wait_for_app(page)
               await page.wait_for_timeout(8000)
               print(f"SUCCESS: {url}")
+
 
           async def main():
               failures = []
@@ -75,9 +92,9 @@ jobs:
                   context = await browser.new_context()
                   page = await context.new_page()
 
-                  for url in URLS:
+                  for i, url in enumerate(URLS):
                       try:
-                          await visit(page, url)
+                          await visit(page, url, i)
                       except Exception as e:
                           print(f"FAILED: {url} -> {e}")
                           failures.append((url, str(e)))
@@ -86,6 +103,7 @@ jobs:
 
               if failures:
                   raise RuntimeError(f"Failed to refresh {len(failures)} app(s): {failures}")
+
 
           asyncio.run(main())
           PY
