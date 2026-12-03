@@ -1,0 +1,33 @@
+name: Streamlit Keep Alive
+
+on:
+  schedule:
+    - cron: "30 5 * * *"
+      timezone: Asia/Bangkok
+
+    - cron: "40 12 * * *"
+      timezone: Asia/Bangkok
+
+    - cron: "0 0 * * *"
+      timezone: Asia/Bangkok
+
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Wake ZeeU TUTOR
+        run: |
+          curl -L -sS --retry 2 --retry-delay 10 \
+            --max-time 180 -o /dev/null \
+            -w "ZeeU TUTOR: HTTP %{http_code}\n" \
+            https://zeeututor.streamlit.app/
+
+      - name: Wake ZeeU TUTOR 2
+        run: |
+          curl -L -sS --retry 2 --retry-delay 10 \
+            --max-time 180 -o /dev/null \
+            -w "ZeeU TUTOR 2: HTTP %{http_code}\n" \
+            https://zeeututor2.streamlit.app/
