@@ -3,6 +3,7 @@ from services.exam_service import ExamService, ExamUnderDevelopmentError
 from services.email_service import EmailService
 from utils.common import LogSubmission, clean_student_name
 import os
+import hashlib
 import random
 import time
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -378,7 +379,11 @@ class ExamPage:
     def render_exam(self):
         level = st.session_state.level
         name = st.session_state.student_name
-        seed = hash(name)
+        seed = int(
+            hashlib.sha256(str(name).encode("utf-8")).hexdigest(),
+            16
+        )
+
         rnd = random.Random(seed)
 
         if st.button("⬅ กลับหน้าเลือกข้อสอบ"):
