@@ -1,0 +1,19 @@
+name: Test Hello World Every 30s
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Print hello world every 30 seconds
+        run: |
+          for i in 1 2 3 4 5; do
+            echo "Run $i ($(date -u '+%Y-%m-%d %H:%M:%S UTC')): hello world"
+            if [ "$i" -lt 5 ]; then
+              sleep 30
+            fi
+          done
