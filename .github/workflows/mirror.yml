@@ -6,7 +6,9 @@ on:
       - main
   workflow_dispatch:
 
-# Prevent overlapping mirror operations
+permissions:
+  contents: read
+
 concurrency:
   group: repository-mirror
   cancel-in-progress: false
@@ -16,23 +18,29 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout source repository
       - name: Checkout source
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Validate mirror token
+      # 2. Check MIRROR_TOKEN availability
+      - name: Diagnose GitHub Secret
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: |
           if [ -z "$MIRROR_TOKEN" ]; then
-            echo "::error::MIRROR_TOKEN is empty or unavailable"
+            echo "::error::MIRROR_TOKEN is empty or unavailable."
+            echo "Check Settings > Secrets and variables > Actions."
             exit 1
           fi
-          echo "Mirror token is available."
 
-      - name: Push to destination
+          echo "SUCCESS: MIRROR_TOKEN is accessible."
+          echo "TOKEN_LENGTH: ${#MIRROR_TOKEN}"
+
+      # 3. Configure destination authentication
+      - name: Configure destination
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: |
@@ -43,10 +51,33 @@ jobs:
 
           AUTH=$(printf 'x-access-token:%s' "$MIRROR_TOKEN" | base64 -w 0)
 
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+          echo "::add-mask::$AUTH"
+
+          echo "Destination configured."
+
+          echo "AUTH_HEADER=AUTHORIZATION: basic $AUTH" >> "$GITHUB_ENV"
+
+      # 4. Push all branches
+      - name: Push all branches
+        run: |
+          set -euo pipefail
+
+          git -c http.extraheader="$AUTH_HEADER" \
             push destination --all --force
 
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+          echo "All branches synchronized."
+
+      # 5. Push all tags
+      - name: Push all tags
+        run: |
+          set -euo pipefail
+
+          git -c http.extraheader="$AUTH_HEADER" \
             push destination --tags --force
 
-          echo "Repository mirror completed successfully."
+          echo "All tags synchronized."
+
+      # 6. Complete
+      - name: Mirror completed
+        run: |
+          echo "Repository mirroring completed successfully."
