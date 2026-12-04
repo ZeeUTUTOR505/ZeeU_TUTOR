@@ -2,7 +2,8 @@ name: Automate hello world every 5 minutes
 
 on:
     schedule:
-        - cron: "*/7 * * * *"
+        - cron: "*/5 * * * *"
+          timezone: "Europe/Rome"
     workflow_dispatch: # allow manual trigger
 
 jobs:
