@@ -17,10 +17,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Push to destination
+      - name: Push to destinations
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: |
-          git remote add destination https://x-access-token:${MIRROR_TOKEN}@github.com/zeeututor/Zeeu_TUTOR_2.git
-          git push destination --all --force
-          git push destination --tags --force
+          git remote add dest2 https://x-access-token:${MIRROR_TOKEN}@github.com/zeeututor/Zeeu_TUTOR_2.git
+          git push dest2 --all --force
+          git push dest2 --tags --force
+
+          git remote add dest3 https://x-access-token:${MIRROR_TOKEN}@github.com/zeeututor/Zeeu_TUTOR_3.git
+          git push dest3 --all --force
+          git push dest3 --tags --force
