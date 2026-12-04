@@ -1,4 +1,4 @@
-name: Wake Streamlit App
+name: Wake test
 
 on:
   workflow_dispatch:
@@ -22,4 +22,4 @@ jobs:
           pip install selenium webdriver-manager
 
       - name: Run Selenium script
-        run: python wake_streamlit.py
+        run: python test.py
