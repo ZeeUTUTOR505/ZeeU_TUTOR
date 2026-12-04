@@ -1,0 +1,25 @@
+name: Automate hello world every 50 seconds
+
+on:
+    schedule:
+        - cron: "*/50 * * * *" # every 50 seconds
+    workflow_dispatch: # allow manual trigger
+
+jobs:
+    wake:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout repo
+              uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+
+            - name: Install dependencies
+              run: |
+                  python -m pip install --upgrade pip
+
+            - name: Run Selenium script
+              run: python test.py

@@ -1,110 +1,26 @@
-name: Streamlit wake-up flow
+name: Wake Streamlit App
 
 on:
     schedule:
-        # 05:30 ICT (UTC+7) = 22:30 UTC (previous day)
-        - cron: "30 22 * * *"
-        # 12:40 ICT (UTC+7) = 05:40 UTC
-        - cron: "40 5 * * *"
-        # 00:00 ICT (UTC+7) = 17:00 UTC (previous day)
-        - cron: "0 17 * * *"
-    workflow_dispatch:
+        - cron: "0 */4 * * *" # every 4 hours
+    workflow_dispatch: # allow manual trigger
 
 jobs:
-    keep-alive:
+    wake:
         runs-on: ubuntu-latest
-        timeout-minutes: 15
-
         steps:
-            - name: Setup Python
+            - name: Checkout repo
+              uses: actions/checkout@v4
+
+            - name: Set up Python
               uses: actions/setup-python@v5
               with:
                   python-version: "3.12"
 
-            - name: Install Playwright
+            - name: Install dependencies
               run: |
-                  pip install playwright
-                  playwright install chromium --with-deps
+                  python -m pip install --upgrade pip
+                  pip install selenium webdriver-manager
 
-            - name: Refresh both Streamlit apps
-              run: |
-                  python - <<'PY'
-                  import asyncio
-                  from playwright.async_api import async_playwright
-
-                  URLS = [
-                      "https://zeeututor.streamlit.app/",
-                      "https://zeeututor2.streamlit.app/",
-                      "https://zeeututor3.streamlit.app/",
-                  ]
-
-                  WAKE_BUTTON_TEXT = "Yes, get this app back up!"
-
-
-                  async def click_wake_if_present(page):
-                      # Check main page and any iframes for the wake button
-                      targets = [page] + list(page.frames)
-                      for target in targets:
-                          btn = target.get_by_role("button", name=WAKE_BUTTON_TEXT)
-                          if await btn.count() > 0 and await btn.first.is_visible():
-                              print("Sleeping app detected. Clicking 'Yes, get this app back up!'...")
-                              await btn.first.click(timeout=20000)
-                              return True
-                      return False
-
-
-                  async def wait_for_app(page, timeout_ms=180000):
-                      await page.wait_for_selector('[data-testid="stApp"]', state="attached", timeout=timeout_ms)
-                      await page.wait_for_selector('[data-testid="stApp"]', state="visible", timeout=timeout_ms)
-
-
-                  async def visit(page, url, index):
-                      slug = f"app{index + 1}"
-                      print(f"\nOpening ({slug}): {url}")
-                      await page.goto(url, wait_until="domcontentloaded", timeout=120000)
-                      await page.wait_for_timeout(5000)
-
-                      woke = await click_wake_if_present(page)
-                      if not woke:
-                          print("No wake button on first check; waiting briefly and re-checking...")
-                          await page.wait_for_timeout(5000)
-                          woke = await click_wake_if_present(page)
-
-                      if not woke:
-                          print(f"No wake button found for {slug} — already awake. Moving to next URL...")
-                          return
-
-                      # App was sleeping: wait for Streamlit container to mount and become visible
-                      await wait_for_app(page)
-                      await page.wait_for_timeout(5000)
-
-                      # Force a clean reload so the app finishes warming and renders fresh
-                      print("Reloading page to confirm active session...")
-                      await page.reload(wait_until="domcontentloaded", timeout=120000)
-                      await wait_for_app(page)
-                      await page.wait_for_timeout(8000)
-                      print(f"SUCCESS: {url}")
-
-
-                  async def main():
-                      failures = []
-                      async with async_playwright() as p:
-                          browser = await p.chromium.launch()
-                          context = await browser.new_context()
-                          page = await context.new_page()
-
-                          for i, url in enumerate(URLS):
-                              try:
-                                  await visit(page, url, i)
-                              except Exception as e:
-                                  print(f"FAILED: {url} -> {e}")
-                                  failures.append((url, str(e)))
-
-                          await browser.close()
-
-                      if failures:
-                          raise RuntimeError(f"Failed to refresh {len(failures)} app(s): {failures}")
-
-
-                  asyncio.run(main())
-                  PY
+            - name: Run Selenium script
+              run: python wake_streamlit.py
