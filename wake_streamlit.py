@@ -13,6 +13,9 @@ STREAMLIT_APPS = [
     "https://zeeututor.streamlit.app/",
     "https://zeeututor2.streamlit.app/",
     "https://zeeututor3.streamlit.app/",
+    "https://zeeututor.streamlit.app/",
+    "https://zeeututor2.streamlit.app/",
+    "https://zeeututor3.streamlit.app/",
 ]
 
 
