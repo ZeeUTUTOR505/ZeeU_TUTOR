@@ -11,6 +11,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 DURATION_OPTIONS = {
     "1 ชั่วโมง": 61 * 60,
+    "1 ชั่วโมง 10 นาที": 71 * 60,
     "PCC TIME": 121 * 60,
 }
 
