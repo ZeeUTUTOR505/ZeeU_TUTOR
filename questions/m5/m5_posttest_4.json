@@ -121,7 +121,7 @@
     "choices": ["x · y⁻¹", "x · y", "x² · y⁻¹", "x⁵ · y⁻³", "y⁻¹"],
     "answer": "x · y⁻¹",
     "topic": "เลขยกกำลัง",
-    "image": null
+    "image": "images/m5/posttest4/q14.png"
   },
   {
     "no": 15,
@@ -201,7 +201,7 @@
     "choices": ["10", "20", "25", "32", "100"],
     "answer": "25",
     "topic": "สมบัติลอการิทึม",
-    "image": null
+    "image": "images/m5/posttest4/q25.png"
   },
   {
     "no": 26,
@@ -213,11 +213,11 @@
   },
   {
     "no": 27,
-    "question": "ถ้า logₐ b = 2 จงหาค่าของ logₐ² (b³)",
-    "choices": ["3/4", "4/3", "3/2", "3", "6"],
-    "answer": "3",
+    "question": "ถ้า logₐ b = 2 จงหาค่าของ 4logₐ(b³)",
+    "choices": ["12", "24", "32", "3", "6"],
+    "answer": "24",
     "topic": "สมบัติลอการิทึม",
-    "image": null
+    "image": "images/m5/posttest4/q27.png"
   },
   {
     "no": 28,
